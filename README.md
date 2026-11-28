@@ -10,7 +10,7 @@ No game files are included here. You need your own copy of each game.
 
 | Game | Store | Problem | Status |
 |---|---|---|---|
-| [Star Wars: Galactic Battlegrounds Saga](games/star-wars-galactic-battlegrounds/) | Steam (356500) | Clicking Play does nothing; DirectDraw error; stretched picture; invisible typed text | ✅ Works, intro videos included |
+| [Star Wars: Galactic Battlegrounds Saga](games/star-wars-galactic-battlegrounds/) | Steam (356500) | Clicking Play does nothing; DirectDraw error; stretched picture; invisible typed text; no edge scrolling | ✅ Works, intro videos included |
 
 ## Tested setup
 
@@ -50,6 +50,9 @@ These steps found the problems documented here and work for most games:
   DLL override to `native,builtin`. On macOS, use `renderer=gdi` if text boxes or
   other Windows controls are invisible (the OpenGL surface covers them), and
   `maintas=true` to keep 4:3 games from stretching.
+- **Auto-hiding Dock or Hot Corners steal the mouse** at screen edges in fullscreen
+  games. Set `CaptureDisplaysForFullscreen=y` under
+  `HKCU\Software\Wine\AppDefaults\<game>.exe\Mac Driver` so Wine captures the display.
 - **Intel Indeo (IV50/IV41) videos** don't decode in current Wine/CrossOver.
   Re-encoding them to Cinepak with ffmpeg keeps the same AVI container and PCM
   audio, and Wine plays Cinepak with its built-in decoder.

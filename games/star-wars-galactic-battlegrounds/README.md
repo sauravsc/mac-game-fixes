@@ -94,6 +94,36 @@ cnc-ddraw's OpenGL renderer, the GL surface on macOS covers it.
 **Fix:** `renderer=gdi` in `ddraw.ini`. Text boxes then draw normally. Because child
 windows aren't scaled, the text in the box looks smaller than the rest of the menu.
 
+### Problem 5: the cursor can't reach the screen edges to scroll the map
+
+During a match, pushing the cursor to the bottom edge (and sometimes the left) doesn't
+scroll the map. On a Mac with an **auto-hiding Dock**, pushing the real cursor to the
+bottom edge makes the Dock slide up, and macOS gives the mouse to the Dock instead of
+the game. **Hot Corners** do the same in the corners (on the test Mac, bottom-left
+was set to Lock Screen).
+
+Wine's macOS driver doesn't confine the real cursor to the game area either, so the
+cursor can slide into the black side bars. cnc-ddraw still clamps the position to
+the game's edge, so that part is harmless. Moving the cursor to the middle of the left
+and bottom edges scrolled the map in testing.
+
+**Fix:** have Wine capture the display while the game is fullscreen:
+
+```
+HKCU\Software\Wine\AppDefaults\battlegrounds_x1.exe\Mac Driver  CaptureDisplaysForFullscreen = y
+```
+
+The game window then sits at the shielding window level (`CGShieldingWindowLevel`,
+2147483629) above the Dock, menu bar and Hot Corners. Cmd+Tab still switches away
+and releases the display.
+
+### Note: save/name text boxes after switching apps
+
+The text boxes work: opening **Menu → Save** puts focus in the name box, and real
+typing shows up. But if you Cmd+Tab away and come back, Windows focus returns to the
+game's main window, not the box, and typing goes nowhere. **Click the box once**
+after coming back.
+
 ## Testing without taking over the desktop
 
 macOS won't let a background tool bring a Wine window to the front, and Wine ignores

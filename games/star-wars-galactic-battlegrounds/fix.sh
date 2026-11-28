@@ -35,6 +35,7 @@ if [[ $UNDO -eq 1 ]]; then
   rm -rf "$GAME_DIR/ddraw.dll" "$GAME_DIR/ddraw.ini" "$GAME_DIR/Shaders"
   for e in "${EXES[@]}"; do
     "$WINE" --bottle "$BOTTLE" reg delete "HKCU\\Software\\Wine\\AppDefaults\\$e\\DllOverrides" /v ddraw /f >/dev/null 2>&1 || true
+    "$WINE" --bottle "$BOTTLE" reg delete "HKCU\\Software\\Wine\\AppDefaults\\$e\\Mac Driver" /v CaptureDisplaysForFullscreen /f >/dev/null 2>&1 || true
   done
   echo "Undo complete."
   exit 0
@@ -72,6 +73,14 @@ perl -pi -e 'if ($. < 60) { s/^renderer=\w+\r?$/renderer=gdi\r/; s/^maintas=fals
 for e in "${EXES[@]}"; do
   "$WINE" --bottle "$BOTTLE" reg add "HKCU\\Software\\Wine\\AppDefaults\\$e\\DllOverrides" \
     /v ddraw /t REG_SZ /d "native,builtin" /f >/dev/null
+done
+
+# 4. Capture the display while the game is fullscreen, so the auto-hiding Dock and
+#    Hot Corners can't take the mouse at the screen edges (edge scrolling).
+#    Cmd+Tab still switches away and releases the display.
+for e in "${EXES[@]}"; do
+  "$WINE" --bottle "$BOTTLE" reg add "HKCU\\Software\\Wine\\AppDefaults\\$e\\Mac Driver" \
+    /v CaptureDisplaysForFullscreen /t REG_SZ /d y /f >/dev/null
 done
 
 echo "Done. Click Play in Steam."
