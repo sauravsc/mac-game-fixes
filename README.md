@@ -10,7 +10,7 @@ No game files are included here. You need your own copy of each game.
 
 | Game | Store | Problem | Status |
 |---|---|---|---|
-| [Star Wars: Galactic Battlegrounds Saga](games/star-wars-galactic-battlegrounds/) | Steam (356500) | Clicking Play does nothing; DirectDraw error | ✅ Works, intro videos included |
+| [Star Wars: Galactic Battlegrounds Saga](games/star-wars-galactic-battlegrounds/) | Steam (356500) | Clicking Play does nothing; DirectDraw error; stretched picture; invisible typed text | ✅ Works, intro videos included |
 
 ## Tested setup
 
@@ -47,7 +47,9 @@ These steps found the problems documented here and work for most games:
 - **Old DirectDraw games** (Age of Empires engine and similar) often fail with
   "Could not initialize graphics system". [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw)
   fixes most of them: put `ddraw.dll` next to the game exe and set a `ddraw`
-  DLL override to `native,builtin`.
+  DLL override to `native,builtin`. On macOS, use `renderer=gdi` if text boxes or
+  other Windows controls are invisible (the OpenGL surface covers them), and
+  `maintas=true` to keep 4:3 games from stretching.
 - **Intel Indeo (IV50/IV41) videos** don't decode in current Wine/CrossOver.
   Re-encoding them to Cinepak with ffmpeg keeps the same AVI container and PCM
   audio, and Wine plays Cinepak with its built-in decoder.

@@ -56,14 +56,17 @@ for v in "${VIDEOS[@]}"; do
   mv -f "$TMP/$v.avi" "$src"
 done
 
-# 2. Install cnc-ddraw with the OpenGL renderer.
+# 2. Install cnc-ddraw with the GDI renderer and 4:3 aspect ratio.
+#    renderer=gdi: with opengl, Win32 text boxes (e.g. New Player name) are hidden under
+#    the GL surface on macOS, so typed text never shows.
+#    maintas=true: keep the game's 4:3 shape instead of stretching to widescreen.
 echo "downloading cnc-ddraw..."
 curl -fsSL -o "$TMP/cnc-ddraw.zip" "$CNC_URL"
 mkdir -p "$TMP/cnc" && unzip -q -o "$TMP/cnc-ddraw.zip" -d "$TMP/cnc"
 cp "$TMP/cnc/ddraw.dll" "$TMP/cnc/ddraw.ini" "$GAME_DIR/"
 rm -rf "$GAME_DIR/Shaders" && cp -R "$TMP/cnc/Shaders" "$GAME_DIR/"
-# ddraw.ini uses CRLF line endings; only change the global [ddraw] setting near the top.
-perl -pi -e 's/^renderer=auto\r?$/renderer=opengl\r/ if $. < 60' "$GAME_DIR/ddraw.ini"
+# ddraw.ini uses CRLF line endings; only change the global [ddraw] settings near the top.
+perl -pi -e 'if ($. < 60) { s/^renderer=\w+\r?$/renderer=gdi\r/; s/^maintas=false\r?$/maintas=true\r/ }' "$GAME_DIR/ddraw.ini"
 
 # 3. Make Wine load cnc-ddraw instead of its built-in ddraw for the game exes.
 for e in "${EXES[@]}"; do

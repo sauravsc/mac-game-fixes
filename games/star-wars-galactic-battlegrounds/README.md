@@ -62,13 +62,46 @@ This is common for Age of Empires engine games under Wine on macOS.
 presets for `battlegrounds` and `battlegrounds_x1`:
 
 1. Copy `ddraw.dll`, `ddraw.ini` and `Shaders/` into the game's `Game` folder.
-2. In `ddraw.ini`, set `renderer=opengl`.
+2. In the `[ddraw]` section of `ddraw.ini`, set `renderer=gdi` and `maintas=true`
+   (see problems 3 and 4 for why).
 3. Add a per-exe DLL override so Wine loads it instead of its built-in ddraw:
 
    ```
    HKCU\Software\Wine\AppDefaults\battlegrounds_x1.exe\DllOverrides  ddraw = native,builtin
    HKCU\Software\Wine\AppDefaults\Battlegrounds.exe\DllOverrides     ddraw = native,builtin
    ```
+
+### Problem 3: the picture is stretched to widescreen
+
+The game renders at 4:3, but cnc-ddraw stretches it to fill the screen by default.
+
+**Fix:** `maintas=true` in `ddraw.ini` keeps the aspect ratio and adds black bars on
+the sides. The game's cnc-ddraw preset doesn't override this setting.
+
+### Problem 4: typed text doesn't appear in text boxes
+
+In **Options → New** (create a player), typing shows nothing in the Name box, but the
+name is saved when you press OK. Reading the box with `WM_GETTEXT` confirms the text
+is there:
+
+```
+child class=Edit vis=1 rect=633,450-788,467 text=[TestNameXyz]
+```
+
+The text box is a normal Win32 Edit control drawn on top of the game. With
+cnc-ddraw's OpenGL renderer, the GL surface on macOS covers it.
+
+**Fix:** `renderer=gdi` in `ddraw.ini`. Text boxes then draw normally. Because child
+windows aren't scaled, the text in the box looks smaller than the rest of the menu.
+
+## Testing without taking over the desktop
+
+macOS won't let a background tool bring a Wine window to the front, and Wine ignores
+`CGEventPostToPid`. To drive the menus, I built a small Win32 helper with
+`i686-w64-mingw32-gcc`. It runs inside the bottle and uses `PostMessage`
+(`WM_LBUTTONDOWN`/`WM_CHAR`) on the game window, while `screencapture -l <windowid>`
+grabs the window even when it's covered. Mouse coordinates are in the cnc-ddraw
+window's client space, which cnc-ddraw maps to game coordinates.
 
 ## Things that turned out not to matter
 
