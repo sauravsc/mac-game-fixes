@@ -1,0 +1,13 @@
+LIBRARY EF2TM.dll
+EXPORTS
+timeGetTime@0 @1
+timeBeginPeriod@4 @2
+timeEndPeriod=winmm.timeEndPeriod
+joyGetDevCapsA=winmm.joyGetDevCapsA
+joyGetNumDevs=winmm.joyGetNumDevs
+joyGetPosEx=winmm.joyGetPosEx
+midiInStart=winmm.midiInStart
+midiInOpen=winmm.midiInOpen
+midiInGetDevCapsA=winmm.midiInGetDevCapsA
+midiInGetNumDevs=winmm.midiInGetNumDevs
+midiInClose=winmm.midiInClose

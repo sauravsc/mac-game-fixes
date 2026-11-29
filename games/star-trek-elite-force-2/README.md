@@ -1,0 +1,71 @@
+# Star Trek: Elite Force II (GOG, CrossOver)
+
+**Symptom:** The game starts with a black screen and never gets past it. Audio may
+play, and the console log stops at `Loading inventory...`. The process uses about
+40% CPU indefinitely.
+
+**Result after fix:** The intro movies play, the menus work, and Mission 1 ("End Game
+– Borg Sphere") plays with its prologue and in-engine cutscenes. Mouse look, WASD,
+firing, the console (text entry) and quitting all tested OK at 1440×932.
+
+## Cause: the Mac has been up too long (timer overflow)
+
+The engine stores `timeGetTime()` (milliseconds since boot) in a **signed** 32-bit
+int. After about 24.8 days of uptime the value passes 2³¹ and goes negative, so the
+game's frame timing breaks and it never advances. The test Mac had been up for
+243 days (`timeGetTime()` ≈ 3.86 billion).
+
+How it was found:
+- Skipping the movies (`+set com_introplayed 1`) didn't help, so the RoQ player
+  wasn't at fault.
+- An OpenGL trace showed the game swapping frames, so the renderer ran but drew
+  nothing new.
+- `rdtsc` and `QueryPerformanceCounter` were correct (1000 MHz under Rosetta).
+- `uptime` showed 243 days. The game imports `timeGetTime` and `GetTickCount`, and
+  the trouble started past the 2³¹ ms mark.
+
+Rebooting the Mac also fixes it, for about 24 days.
+
+## Fix: a timer shim that starts the clock at zero
+
+[`tools/timer-shim`](../../tools/timer-shim) builds `EF2TM.dll`. It exports the same
+WINMM functions the game uses. `timeGetTime` returns time since the game started
+(plus 10 s), and the shim patches the exe's `GetTickCount` import the same way. All
+other WINMM imports are forwarded to the real `winmm.dll`.
+
+```sh
+brew install mingw-w64
+tools/timer-shim/build.sh
+GAME="$HOME/Library/Application Support/CrossOver/Bottles/GOG Galaxy/drive_c/Program Files/GOG Galaxy/Games/Star Trek Elite Force II"
+cp tools/timer-shim/EF2TM.dll "$GAME/"
+python3 tools/timer-shim/patch_exe.py "$GAME/EF2.exe"   # keeps EF2.exe.orig
+```
+
+`patch_exe.py` renames the exe's `WINMM.dll` import to `EF2TM.dll`, a same-length
+byte swap. To undo, restore `EF2.exe.orig`. A GOG Galaxy "Verify / Repair" also
+restores the original exe.
+
+> The first shim only exported `timeGetTime`/`timeBeginPeriod`, and the game crashed
+> on quit (`unimplemented function EF2TM.dll.timeEndPeriod`). The shim must export
+> every WINMM function the exe imports (check with `objdump -p`).
+
+## Resolution
+
+The game started in a 640×480 window. Add to `base/crossover.cfg` (the per-user
+config):
+
+```
+seta r_mode "-1"
+seta r_customwidth "1440"
+seta r_customheight "932"
+seta r_fullscreen "1"
+```
+
+Use your Mac's resolution in "looks like" points (`system_profiler SPDisplaysDataType`
+shows the Retina pixels; divide by 2).
+
+## Notes
+
+- The game hides its window when it loses focus. Cmd+Tab back to it.
+- The menu cursor moves by relative mouse motion, so it doesn't follow the macOS
+  pointer exactly. This is normal for the engine.
