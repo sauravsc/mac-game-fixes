@@ -1,5 +1,8 @@
 // Timer shim for old games on long-uptime Macs: makes timeGetTime/GetTickCount start
 // near zero when the game starts, so values stay below 2^31 for signed-int comparisons.
+// It also enforces Wine's per-app virtual desktop (AppDefaults\<exe>\Explorer\Desktop),
+// which Wine ignores when a launcher (such as CrossOver's app shortcut) passes its own
+// desktop to the game.
 #include <windows.h>
 #include <mmsystem.h>
 static DWORD base_tgt, base_gtc;
@@ -20,9 +23,20 @@ static void patch_iat(HMODULE exe){
       if(!strcmp((char*)n->Name,"GetTickCount")){ DWORD old; VirtualProtect(&ft->u1.Function,4,PAGE_READWRITE,&old); ft->u1.Function=(DWORD)my_GetTickCount; VirtualProtect(&ft->u1.Function,4,old,&old); }
     } }
 }
+static void enforce_desktop(void){
+  WCHAR exe[MAX_PATH], key[MAX_PATH+64], want[64], cur[64], *name; DWORD sz=sizeof(want), n;
+  HDESK d;
+  GetModuleFileNameW(NULL, exe, MAX_PATH); name=wcsrchr(exe,L'\\'); name=name?name+1:exe;
+  wsprintfW(key, L"Software\\Wine\\AppDefaults\\%s\\Explorer", name);
+  if(RegGetValueW(HKEY_CURRENT_USER, key, L"Desktop", RRF_RT_REG_SZ, NULL, want, &sz)) return;
+  d=GetThreadDesktop(GetCurrentThreadId());
+  if(d && GetUserObjectInformationW(d, UOI_NAME, cur, sizeof(cur), &n) && !lstrcmpiW(cur, want)) return;
+  if((d=CreateDesktopW(want, NULL, NULL, 0, GENERIC_ALL, NULL))) SetThreadDesktop(d);
+}
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID x){
   if(r==DLL_PROCESS_ATTACH){
     HMODULE w=LoadLibraryA("winmm.dll"), k=GetModuleHandleA("kernel32.dll");
     real_tgt=(void*)GetProcAddress(w,"timeGetTime"); real_gtc=(void*)GetProcAddress(k,"GetTickCount");
     base_tgt=real_tgt(); base_gtc=real_gtc(); patch_iat(GetModuleHandleA(NULL));
+    enforce_desktop();
   } return TRUE; }

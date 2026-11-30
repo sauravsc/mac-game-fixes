@@ -13,7 +13,7 @@ No game files are included here. You need your own copy of each game.
 | [Star Wars: Galactic Battlegrounds Saga](games/star-wars-galactic-battlegrounds/) | Steam (356500) | Clicking Play does nothing; DirectDraw error; stretched picture; invisible typed text; no edge scrolling | ✅ Works, intro videos included |
 | [Star Trek Voyager: Elite Force](games/star-trek-elite-force/) | GOG | Stuck in a 640×480 window | ✅ Works |
 | [Star Trek: Elite Force II](games/star-trek-elite-force-2/) | GOG | Black screen forever (timer overflow on long uptime) | ✅ Works ([timer shim](tools/timer-shim/)) |
-| [Star Trek: Armada II](games/star-trek-armada-2/) | GOG | "No compatible Direct3D8 hardware accelerator" | ✅ Works (virtual desktop) |
+| [Star Trek: Armada II](games/star-trek-armada-2/) | GOG | "No compatible Direct3D8 hardware accelerator"; grey 3D view after Cmd+Tab | ✅ Works (virtual desktop + [d3d8-windowed](tools/d3d8-windowed/)) |
 | [Star Trek: Armada](games/star-trek-armada/) | GOG | Crash loop at startup; mission start hangs | ✅ Works (4:3 mode proxy + [timer shim](tools/timer-shim/)) |
 
 ## Tested setup
@@ -67,7 +67,12 @@ These steps found the problems documented here and work for most games:
 - **Games that need 640×480/800×600/1024×768** fail because macOS only lists its scaled
   modes. For a d3d9 path, [tools/d3d9-modes](tools/d3d9-modes/) adds the 4:3 modes. For
   d3d8/ddraw games, a Wine virtual desktop (`AppDefaults\<exe>\Explorer\Desktop`) lists
-  them too.
+  them too. Wine ignores that setting when a launcher such as CrossOver's app shortcut
+  passes its own desktop; [tools/timer-shim](tools/timer-shim/) also enforces it.
+- **Fullscreen Direct3D 8 games that go grey or black after Cmd+Tab**: Wine minimizes
+  them and marks the device lost, and some games never recover from the Reset.
+  [tools/d3d8-windowed](tools/d3d8-windowed/) creates the device windowed so it can't
+  be lost.
 - **Steam launch options** are stored in
   `userdata/<id>/config/localconfig.vdf`. Steam overwrites that file while running,
   so shut Steam down (`steam.exe -shutdown`) before editing it.
