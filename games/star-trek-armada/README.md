@@ -96,7 +96,7 @@ screen, so everything looks soft.
    front:
    ```sh
    tools/crossover-launcher/make_app.sh \
-     "$HOME/Applications/CrossOver/Star Trek Armada (Retina)/Star Trek Armada.app" \
+     "$HOME/Applications/CrossOver/Star Trek (Retina)/Star Trek Armada.app" \
      "Star Trek Armada" "Star Trek Armada" 'C:\Program Files\GOG Galaxy\Games\Star Trek Armada' Armada.exe
    ```
 

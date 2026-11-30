@@ -30,12 +30,51 @@ static BOOL WINAPI my_SetCursorPos(int x, int y){
   /* keep the fractional part of the scaled movement across the warp */
   double fx = vx - (LONG)(vx < 0 ? vx - 0.5 : vx + 0.5), fy = vy - (LONG)(vy < 0 ? vy - 0.5 : vy + 0.5);
   BOOL ok = real_scp(x, y); last_real.x = x; last_real.y = y; vx = x + fx; vy = y + fy; return ok; }
-static void read_mouse_scale(void){
-  WCHAR exe[MAX_PATH], key[MAX_PATH+64], val[32], *name; DWORD sz=sizeof(val);
+static BOOL shim_value(const WCHAR *v, WCHAR *out, DWORD sz){
+  WCHAR exe[MAX_PATH], key[MAX_PATH+64], *name;
   GetModuleFileNameW(NULL, exe, MAX_PATH); name=wcsrchr(exe,L'\\'); name=name?name+1:exe;
   wsprintfW(key, L"Software\\Wine\\AppDefaults\\%s\\GameShim", name);
-  if(RegGetValueW(HKEY_CURRENT_USER, key, L"MouseScale", RRF_RT_REG_SZ, NULL, val, &sz)) return;
-  mouse_scale = _wtof(val); if(mouse_scale <= 0 || mouse_scale > 10) mouse_scale = 0;
+  return !RegGetValueW(HKEY_CURRENT_USER, key, v, RRF_RT_REG_SZ, NULL, out, &sz);
+}
+static double read_scale(const WCHAR *v){
+  WCHAR val[32]; double s;
+  if(!shim_value(v, val, sizeof(val))) return 0;
+  s = _wtof(val); return (s > 0 && s <= 10) ? s : 0;
+}
+/* Optional menu-only mouse scaling (GameShim\UIMouseScale). Scaling GetCursorPos (above)
+ * also coarsens mouse look in game: each game count becomes several Retina pixels, so slow
+ * turns step. This scales only the deltas the engine hands to the menu code:
+ *  - Elite Force (stvoy.exe) loads its menus from efuix86.dll via GetUIAPI(); slot 3 of the
+ *    returned function table is MouseEvent(dx, dy). The exe's GetProcAddress is hooked to
+ *    wrap it.
+ *  - Quake 3 VM engines (stvoyHM.exe) call VM_Call(uivm, UI_MOUSE_EVENT, dx, dy).
+ *    GameShim\UIMouseCall is the hex address of that `call` instruction (E8 rel32); it is
+ *    redirected through a wrapper. */
+static double ui_scale, ui_rx, ui_ry;
+static int ui_scaled(int d, double *r){ double v = d * ui_scale + *r; int o = (int)v; *r = v - o; return o; }
+static void (__cdecl *real_ui_mouse)(int, int);
+static void __cdecl my_ui_mouse(int dx, int dy){ real_ui_mouse(ui_scaled(dx, &ui_rx), ui_scaled(dy, &ui_ry)); }
+static void ** (__cdecl *real_getuiapi)(void *, void *, void *, void *);
+static void ** __cdecl my_getuiapi(void *a, void *b, void *c, void *d){
+  void **t = real_getuiapi(a, b, c, d);
+  if(t && t[3] != (void *)my_ui_mouse){ real_ui_mouse = t[3]; t[3] = (void *)my_ui_mouse; }
+  return t; }
+static FARPROC (WINAPI *real_gpa)(HMODULE, LPCSTR);
+static FARPROC WINAPI my_GetProcAddress(HMODULE m, LPCSTR n){
+  FARPROC f = real_gpa(m, n);
+  if(f && HIWORD((DWORD)n) && !strcmp(n, "GetUIAPI")){ real_getuiapi = (void *)f; return (FARPROC)my_getuiapi; }
+  return f; }
+static int (__cdecl *real_vmcall)(int, int, int, int);
+static int __cdecl my_vmcall(int vm, int cmd, int dx, int dy){ return real_vmcall(vm, cmd, ui_scaled(dx, &ui_rx), ui_scaled(dy, &ui_ry)); }
+static void patch_ui_call(void){
+  WCHAR val[32]; BYTE *p; DWORD old;
+  if(!shim_value(L"UIMouseCall", val, sizeof(val))) return;
+  p = (BYTE *)wcstoul(val, NULL, 16);
+  if(IsBadReadPtr(p, 5) || p[0] != 0xE8) return;
+  real_vmcall = (void *)(p + 5 + *(INT32 *)(p + 1));
+  VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old);
+  *(INT32 *)(p + 1) = (INT32)((BYTE *)my_vmcall - (p + 5));
+  VirtualProtect(p, 5, old, &old); FlushInstructionCache(GetCurrentProcess(), p, 5);
 }
 static void patch_one(IMAGE_THUNK_DATA *ft, void *fn){ DWORD old; VirtualProtect(&ft->u1.Function,4,PAGE_READWRITE,&old); ft->u1.Function=(DWORD)fn; VirtualProtect(&ft->u1.Function,4,old,&old); }
 static void patch_iat(HMODULE exe){
@@ -43,6 +82,7 @@ static void patch_iat(HMODULE exe){
   IMAGE_DATA_DIRECTORY d=nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
   HMODULE u=GetModuleHandleA("user32.dll");
   real_gcp=(void*)GetProcAddress(u,"GetCursorPos"); real_scp=(void*)GetProcAddress(u,"SetCursorPos");
+  real_gpa=(void*)GetProcAddress(GetModuleHandleA("kernel32.dll"),"GetProcAddress");
   if(mouse_scale){ real_gcp(&last_real); vx=last_real.x; vy=last_real.y; }
   for(IMAGE_IMPORT_DESCRIPTOR *imp=(void*)(b+d.VirtualAddress); imp->Name; imp++){
     BOOL k32=!_stricmp((char*)(b+imp->Name),"KERNEL32.dll"), u32=!_stricmp((char*)(b+imp->Name),"USER32.dll");
@@ -52,6 +92,7 @@ static void patch_iat(HMODULE exe){
       if(oft->u1.Ordinal & IMAGE_ORDINAL_FLAG) continue;
       const char *n=(char*)((IMAGE_IMPORT_BY_NAME*)(b+oft->u1.AddressOfData))->Name;
       if(k32 && !strcmp(n,"GetTickCount")) patch_one(ft, my_GetTickCount);
+      if(k32 && ui_scale && !strcmp(n,"GetProcAddress")) patch_one(ft, my_GetProcAddress);
       if(u32 && !strcmp(n,"GetCursorPos")) patch_one(ft, my_GetCursorPos);
       if(u32 && !strcmp(n,"SetCursorPos")) patch_one(ft, my_SetCursorPos);
     } }
@@ -70,6 +111,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID x){
   if(r==DLL_PROCESS_ATTACH){
     HMODULE w=LoadLibraryA("winmm.dll"), k=GetModuleHandleA("kernel32.dll");
     real_tgt=(void*)GetProcAddress(w,"timeGetTime"); real_gtc=(void*)GetProcAddress(k,"GetTickCount");
-    base_tgt=real_tgt(); base_gtc=real_gtc(); read_mouse_scale(); patch_iat(GetModuleHandleA(NULL));
+    base_tgt=real_tgt(); base_gtc=real_gtc(); mouse_scale=read_scale(L"MouseScale"); ui_scale=read_scale(L"UIMouseScale");
+    patch_iat(GetModuleHandleA(NULL)); if(ui_scale) patch_ui_call();
     enforce_desktop();
   } return TRUE; }

@@ -74,6 +74,31 @@ it's drawn at its original size, so it looks small. `sensitivity` is halved (2.5
 Retina doubles the mouse deltas used for mouse look. Replacing `sysimg/2d/mouse_arrow`
 with a larger image in a pk3 had no effect.
 
+### HUD
+
+The in-game HUD (health, ammo, radar, comm portrait, subtitles) stays at its original
+pixel size, about a ninth of the screen width at 2880×1864. Its menus (`ui/*.urc` in
+`locpak1.pk3`) are marked `noresize`, while the main menus scale with the resolution.
+[`tools/ef2-hud`](../../tools/ef2-hud) builds `base/zzz_retina_hud.pk3`, which overrides
+those menus:
+
+```sh
+python3 tools/ef2-hud/make_hud_pk3.py "$GAME/base"
+```
+
+- `noresize` removed, so the HUD scales like the menus (about 3.2× here, roughly the size
+  it had at 800×600).
+- The engine scales x and y separately (about 3.66 × 3.19), which turned the radar into
+  an oval, so x positions and widths are multiplied by 0.864.
+- Bottom-aligned panels (health, ammo) were placed using a smaller height than they are
+  drawn with, so their bottom was off-screen. They're declared 1.24× taller.
+- Subtitles and messages use a console widget whose text keeps the font's pixel size.
+  They now use `serpentinemedium-24`, the largest font the game ships.
+
+Checked from in-game screenshots (`screenshot` command, which works even while the Mac is
+locked): health/armour panel, radar, comm portrait and subtitles. Delete the pk3 to get
+the original HUD back.
+
 ## Notes
 
 - The game hides its window when it loses focus. Cmd+Tab back to it.

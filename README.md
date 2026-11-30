@@ -73,8 +73,12 @@ These steps found the problems documented here and work for most games:
   them and marks the device lost, and some games never recover from the Reset.
   [tools/d3d8-windowed](tools/d3d8-windowed/) creates the device windowed so it can't
   be lost.
-- **Mouse too fast in a Retina bottle** (Quake-style engines that read cursor deltas):
-  [tools/timer-shim](tools/timer-shim/) can scale them (`AppDefaults\<exe>\GameShim\MouseScale`).
+- **Menu cursor too fast in a Retina bottle** (Quake-style engines that read cursor
+  deltas): [tools/timer-shim](tools/timer-shim/) can scale only the movement the menus
+  get (`GameShim\UIMouseScale`), so mouse look keeps full precision. Scaling every
+  cursor read (`GameShim\MouseScale`) also works but makes slow turns step.
+- **Tiny HUD at Retina resolution** (Elite Force II): [tools/ef2-hud](tools/ef2-hud/)
+  builds a pk3 that lets the HUD scale with the screen.
 - **Blurry old games on a Retina Mac**: Wine draws at half resolution unless the
   bottle has `Mac Driver\RetinaMode=y` (per bottle only). Give a game its own bottle
   (APFS-clone the game folder) if other apps in the bottle can't take it.
