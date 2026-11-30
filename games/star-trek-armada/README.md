@@ -107,6 +107,12 @@ screen, so everything looks soft.
 
 The intro still plays; Esc skips it.
 
+**Mouse speed in missions.** The d3d9 proxy scales mission mouse movement
+(`ARMADA_MOUSE_GAIN`, default 1.67). The launcher passes `ARMADA_MOUSE_GAIN=2.1` through
+`GAME_ENV="ARMADA_MOUSE_GAIN=2.1"` in `make_app.sh` (measured: 2.75 moved the game cursor
+~1.9× as far as the Mac pointer). Synthetic test moves must be slow and continuous; big
+jumps are dropped when the game re-centres the pointer.
+
 GOG's own full screen (`display=desktop`, `presentation=application` in `dxcfg.ini`)
 does fill the screen, but menu clicks don't register there. Use windowed mode plus
 macOS full screen instead. In macOS full screen the window sits below the camera notch

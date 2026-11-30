@@ -45,6 +45,10 @@ final class Launcher: NSObject, NSApplicationDelegate {
         let wine = Process()
         wine.executableURL = URL(fileURLWithPath: NSHomeDirectory() + "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine")
         wine.arguments = ["--bottle", setting("LauncherBottle"), "--workdir", setting("LauncherWorkdir"), setting("LauncherExe")]
+        // LauncherEnv: extra environment variables for the game (e.g. ARMADA_MOUSE_GAIN)
+        if let extra = info["LauncherEnv"] as? [String: String] {
+            wine.environment = ProcessInfo.processInfo.environment.merging(extra) { $1 }
+        }
         wine.standardOutput = FileHandle.nullDevice
         wine.standardError = FileHandle.nullDevice
         do { try wine.run() } catch { NSApp.terminate(nil); return }

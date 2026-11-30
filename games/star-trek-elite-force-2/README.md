@@ -65,6 +65,15 @@ seta r_fullscreen "1"
 Use your Mac's resolution in "looks like" points (`system_profiler SPDisplaysDataType`
 shows the Retina pixels; divide by 2).
 
+## Full Retina resolution (2880×1864)
+
+In the separate Retina bottle (see [Elite Force](../star-trek-elite-force)),
+`base/crossover.cfg` uses `r_customwidth "2880"` / `r_customheight "1864"`. The menu
+cursor already follows the Mac pointer 1:1 (this engine uses absolute positions), but
+it's drawn at its original size, so it looks small. `sensitivity` is halved (2.5) because
+Retina doubles the mouse deltas used for mouse look. Replacing `sysimg/2d/mouse_arrow`
+with a larger image in a pk3 had no effect.
+
 ## Notes
 
 - The game hides its window when it loses focus. Cmd+Tab back to it.

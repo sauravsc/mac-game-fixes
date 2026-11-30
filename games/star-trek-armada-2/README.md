@@ -70,6 +70,26 @@ cp tools/d3d8-windowed/d3d8.dll "$GAME/"
 "$WINE" --bottle "GOG Galaxy" reg add 'HKCU\Software\Wine\AppDefaults\Armada2.exe\DllOverrides' /v d3d8 /t REG_SZ /d native,builtin /f
 ```
 
+## Sharper: 1600×1200 in a Retina window
+
+The game's own list tops out at 1600×1200×32 (choose it in Options → Graphics
+Settings, or `ARMADA.PRF` line 5). In the Retina bottle the virtual desktop is set to
+2048×1536 pixels (a 1024×768-point window). The game would otherwise shrink its window
+to each resolution (800×600 menus in a corner), so `d3d8-windowed` has a mode that keeps
+the window at that size and stretches everything into it:
+
+```
+HKCU\Software\Wine\AppDefaults\Armada2.exe\GameShim   KeepDesktop = y
+HKCU\Software\Wine\AppDefaults\Armada2.exe\GameShim   WindowSize  = 2048x1536
+HKCU\Software\Wine\Explorer\Desktops                   Armada2     = 2048x1536
+```
+
+It stretches the Direct3D frame (Present with a destination rectangle) and the GDI
+front-end: the menu windows, their dialogs and controls are resized to match, their
+drawing gets a scaling transform (`SetDIBitsToDevice` becomes `StretchDIBits`), and mouse
+coordinates are converted back to game pixels. Clicks, drag-select and move orders land
+exactly under the Mac pointer.
+
 ## Notes
 
 - GOG ships a `d3d8.dll` that is a WineD3D build. Wine treats it as builtin and loads

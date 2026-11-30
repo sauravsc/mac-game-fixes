@@ -73,6 +73,8 @@ These steps found the problems documented here and work for most games:
   them and marks the device lost, and some games never recover from the Reset.
   [tools/d3d8-windowed](tools/d3d8-windowed/) creates the device windowed so it can't
   be lost.
+- **Mouse too fast in a Retina bottle** (Quake-style engines that read cursor deltas):
+  [tools/timer-shim](tools/timer-shim/) can scale them (`AppDefaults\<exe>\GameShim\MouseScale`).
 - **Blurry old games on a Retina Mac**: Wine draws at half resolution unless the
   bottle has `Mac Driver\RetinaMode=y` (per bottle only). Give a game its own bottle
   (APFS-clone the game folder) if other apps in the bottle can't take it.
