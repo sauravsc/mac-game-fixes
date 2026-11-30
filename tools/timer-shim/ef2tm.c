@@ -4,11 +4,9 @@
 #include <mmsystem.h>
 static DWORD base_tgt, base_gtc;
 static DWORD (WINAPI *real_tgt)(void);
-static MMRESULT (WINAPI *real_tbp)(UINT);
 static DWORD (WINAPI *real_gtc)(void);
 #define START 10000u
-__declspec(dllexport) DWORD WINAPI timeGetTime(void){ return real_tgt() - base_tgt + START; }
-__declspec(dllexport) MMRESULT WINAPI timeBeginPeriod(UINT p){ return real_tbp(p); }
+DWORD WINAPI timeGetTime(void){ return real_tgt() - base_tgt + START; }
 static DWORD WINAPI my_GetTickCount(void){ return real_gtc() - base_gtc + START; }
 static void patch_iat(HMODULE exe){
   BYTE *b=(BYTE*)exe; IMAGE_NT_HEADERS *nt=(IMAGE_NT_HEADERS*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew);
@@ -25,6 +23,6 @@ static void patch_iat(HMODULE exe){
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, LPVOID x){
   if(r==DLL_PROCESS_ATTACH){
     HMODULE w=LoadLibraryA("winmm.dll"), k=GetModuleHandleA("kernel32.dll");
-    real_tgt=(void*)GetProcAddress(w,"timeGetTime"); real_tbp=(void*)GetProcAddress(w,"timeBeginPeriod"); real_gtc=(void*)GetProcAddress(k,"GetTickCount");
+    real_tgt=(void*)GetProcAddress(w,"timeGetTime"); real_gtc=(void*)GetProcAddress(k,"GetTickCount");
     base_tgt=real_tgt(); base_gtc=real_gtc(); patch_iat(GetModuleHandleA(NULL));
   } return TRUE; }

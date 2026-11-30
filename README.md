@@ -14,7 +14,7 @@ No game files are included here. You need your own copy of each game.
 | [Star Trek Voyager: Elite Force](games/star-trek-elite-force/) | GOG | Stuck in a 640×480 window | ✅ Works |
 | [Star Trek: Elite Force II](games/star-trek-elite-force-2/) | GOG | Black screen forever (timer overflow on long uptime) | ✅ Works ([timer shim](tools/timer-shim/)) |
 | [Star Trek: Armada II](games/star-trek-armada-2/) | GOG | "No compatible Direct3D8 hardware accelerator" | ✅ Works (virtual desktop) |
-| [Star Trek: Armada](games/star-trek-armada/) | GOG | Crash loop at startup; mission start hangs | ⚠️ Partly: menus work, missions don't start yet |
+| [Star Trek: Armada](games/star-trek-armada/) | GOG | Crash loop at startup; mission start hangs | ✅ Works (4:3 mode proxy + [timer shim](tools/timer-shim/)) |
 
 ## Tested setup
 

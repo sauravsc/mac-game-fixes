@@ -30,8 +30,8 @@ Rebooting the Mac also fixes it, for about 24 days.
 
 [`tools/timer-shim`](../../tools/timer-shim) builds `EF2TM.dll`. It exports the same
 WINMM functions the game uses. `timeGetTime` returns time since the game started
-(plus 10 s), and the shim patches the exe's `GetTickCount` import the same way. All
-other WINMM imports are forwarded to the real `winmm.dll`.
+(plus 10 s), and the shim patches the exe's `GetTickCount` import the same way. Every
+other winmm export is forwarded to the real `winmm.dll`.
 
 ```sh
 brew install mingw-w64
@@ -46,8 +46,9 @@ byte swap. To undo, restore `EF2.exe.orig`. A GOG Galaxy "Verify / Repair" also
 restores the original exe.
 
 > The first shim only exported `timeGetTime`/`timeBeginPeriod`, and the game crashed
-> on quit (`unimplemented function EF2TM.dll.timeEndPeriod`). The shim must export
-> every WINMM function the exe imports (check with `objdump -p`).
+> on quit (`unimplemented function EF2TM.dll.timeEndPeriod`). The shim now forwards
+> every winmm export (`gen_def.sh` regenerates the list from CrossOver's winmm.dll), so
+> the same DLL also works for other games such as [Armada](../star-trek-armada).
 
 ## Resolution
 

@@ -1,25 +1,25 @@
-# Star Trek: Armada (GOG, CrossOver) — partly working
+# Star Trek: Armada (GOG, CrossOver)
 
-**Symptom:** Nothing visible appears after launch. The game is stuck in a crash loop:
-`Logs/logfile.txt` grows by tens of MB with `ACCESS VIOLATION` blocks. The first one
-is at `0x0058972F`, right after `SOD/material.SOD` is read, about 0.7 s in.
+**Symptoms:**
+1. Nothing visible appears after launch. The game is stuck in a crash loop:
+   `Logs/logfile.txt` grows by tens of MB with `ACCESS VIOLATION` blocks. The first one
+   is at `0x0058972F`, right after `SOD/material.SOD` is read.
+2. Once that is fixed, the intro and menus work, but **starting a mission hangs** after
+   the menu fades (the log ends with `Program::GameSystemOpen() took 26 seconds`).
 
-**Status:** The crash loop is fixed, and the intro movie and menus work. **Starting a
-mission still hangs** after the menu fades (the process goes idle at about 0% CPU).
-Not solved yet.
+**Result after both fixes:** The intro, the menus, and the first Federation mission
+(*Premonitions*) with its opening cutscene and objectives all work. Ship selection
+(left-click), move orders (right-click), map scrolling (arrow keys), chat text entry
+(Enter) and sound were tested. The game log shows no exceptions.
 
-## Cause of the crash loop
+## 1. Crash loop: missing 4:3 display modes
 
 The Storm3D engine wants the classic 4:3 modes (640×480, 800×600, 1024×768). macOS only
 lists its own scaled modes, so mode setup fails and the engine dereferences a null
-pointer. GOG's `ddraw.dll` wrapper renders through d3d9, so the modes only need to be
-listed.
+pointer. GOG's `ddraw.dll` wrapper renders through d3d9, so a d3d9.dll proxy that adds
+the modes to the adapter mode list is enough to stop the crash.
 
-## Fix for the crash loop
-
-Build [`tools/d3d9-modes`](../../tools/d3d9-modes), a small d3d9.dll proxy that adds
-the 4:3 modes to the adapter mode list, and install it next to `Armada.exe` with
-`d3d9` and `ddraw` overrides:
+[`tools/d3d9-modes`](../../tools/d3d9-modes) is a minimal proxy that does this:
 
 ```sh
 tools/d3d9-modes/build.sh
@@ -31,23 +31,48 @@ for d in d3d9 ddraw; do
 done
 ```
 
-What was tested with this proxy:
-- No crash in either mode (0 access violations).
-- GOG windowed mode (`presentation=windowed`, `display=1024x768@60`): the intro and
-  main menu draw, but **menu clicks don't register**. GOG's wrapper draws the menus
-  itself over invisible input-only dialogs, so a proxy also has to remap mouse input
-  into them.
+Limits of the minimal proxy:
+- GOG windowed mode (`dxcfg.ini`: `presentation=windowed`, `display=1024x768@60`): the
+  intro and main menu draw, but **menu clicks don't register**. GOG's wrapper draws the
+  menus itself over invisible input-only dialogs, so a proxy also has to remap mouse
+  input into them.
 - GOG's default fullscreen (`display=desktop`): black screen.
 
-A fuller proxy that also lists the modes, remaps menu input and letterboxes a
-resizable window got working menus in both modes. It isn't published here yet.
+The tested setup used a fuller proxy (from a separate, unpublished project) that also
+remaps menu input and letterboxes a resizable window, with GOG windowed mode at
+1024×768.
 
-## Still open
+## 2. Mission hang: the Mac has been up too long (timer overflow)
 
-- Choosing Single Player → Federation → *Premonitions* → O.K. fades the menu and then
-  hangs. The log ends with `Program::GameSystemOpen() took 26 seconds` and nothing
-  after it.
-- macOS shows a "GOG GALAXY would like to access the Microphone" prompt when the GOG
-  games start (CrossOver names the bottle's requests after GOG Galaxy). Armada II starts
-  missions with the prompt unanswered, so it may not be the cause, but it hasn't been
-  ruled out.
+Same cause as [Elite Force II](../star-trek-elite-force-2): the game keeps
+`timeGetTime()` (milliseconds since boot) in a signed 32-bit int, which goes negative
+after about 24.8 days of uptime. The test Mac had been up for 243 days. Rebooting the
+Mac also fixes it, for about 24 days.
+
+Fix: the [timer shim](../../tools/timer-shim), which makes the game's clock start near
+zero:
+
+```sh
+tools/timer-shim/build.sh
+cp tools/timer-shim/EF2TM.dll "$GAME/"
+python3 tools/timer-shim/patch_exe.py "$GAME/Armada.exe"   # keeps Armada.exe.orig
+```
+
+> Armada also imports `PlaySoundA` and other WINMM functions. An early shim that only
+> exported the functions Elite Force II uses crashed at the main menu
+> (`unimplemented function EF2TM.dll.PlaySoundA`). The shim now forwards every winmm
+> export.
+
+With the shim, `GameSystemOpen` finishes in a few seconds instead of hanging.
+
+## Notes
+
+- In missions the game re-centres the hidden Mac pointer every frame and only reads
+  relative movement, so the game's own cursor is the one to watch.
+- Don't run the game with heavy Wine debug logging (`+seh` etc.). It writes hundreds of
+  MB and slows the game so much that clicks seem to be ignored.
+- macOS may show a "GOG GALAXY would like to access the Microphone" prompt (CrossOver
+  names the bottle's requests after GOG Galaxy). Missions start with it unanswered; the
+  game doesn't need the microphone.
+- A GOG Galaxy "Verify / Repair" restores the original `Armada.exe` and may remove the
+  proxy. Redo the steps above afterwards.
