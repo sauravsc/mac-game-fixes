@@ -67,6 +67,11 @@ With the shim, `GameSystemOpen` finishes in a few seconds instead of hanging.
 
 ## Notes
 
+- To skip the intro movie on every start, rename `animations/STIntro.bik` (for example
+  to `STIntro.bik.off`). The game goes straight to the main menu. Rename it back to see
+  the intro again; "Replay Intro" needs it. The `-nointro` switch isn't a substitute:
+  it also skips the menus and jumps into the last mission.
+
 - In missions the game re-centres the hidden Mac pointer every frame and only reads
   relative movement, so the game's own cursor is the one to watch.
 - Don't run the game with heavy Wine debug logging (`+seh` etc.). It writes hundreds of
