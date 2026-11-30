@@ -5,6 +5,9 @@
 // clicked, is allowed to yield activation to it.)
 // Settings come from the bundle's Info.plist: LauncherBottle, LauncherWorkdir,
 // LauncherExe (Windows paths) and LauncherProcess (macOS app name, e.g. Armada.exe).
+// With LauncherFullScreen=true it also puts the game window into macOS full screen (like
+// the green button) through the Accessibility API. macOS asks once for permission
+// (System Settings > Privacy & Security > Accessibility).
 import AppKit
 
 final class Launcher: NSObject, NSApplicationDelegate {
@@ -16,6 +19,25 @@ final class Launcher: NSObject, NSApplicationDelegate {
         return list.contains {
             ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 &&
             (($0[kCGWindowBounds as String] as? [String: CGFloat])?["Height"] ?? 0) > 200
+        }
+    }
+
+    func enterFullScreen(_ pid: pid_t) {
+        let app = AXUIElementCreateApplication(pid)
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
+        // the game's main window is the largest one with a title bar
+        let windows = (value as? [AXUIElement]) ?? []
+        func area(_ w: AXUIElement) -> CGFloat {
+            var v: CFTypeRef?; var size = CGSize.zero
+            AXUIElementCopyAttributeValue(w, kAXSizeAttribute as CFString, &v)
+            if let v = v { AXValueGetValue(v as! AXValue, .cgSize, &size) }
+            return size.width * size.height
+        }
+        if let main = windows.filter({ var s: DarwinBoolean = false
+                AXUIElementIsAttributeSettable($0, "AXFullScreen" as CFString, &s); return s.boolValue })
+            .max(by: { area($0) < area($1) }) {
+            AXUIElementSetAttributeValue(main, "AXFullScreen" as CFString, kCFBooleanTrue)
         }
     }
 
@@ -37,7 +59,13 @@ final class Launcher: NSObject, NSApplicationDelegate {
                     if #available(macOS 14.0, *) { NSApp.yieldActivation(to: game) }
                     game.activate(options: [.activateAllWindows])
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { NSApp.terminate(nil) }
+                let fullScreen = (self.info["LauncherFullScreen"] as? Bool) == true
+                let trusted = !fullScreen || AXIsProcessTrustedWithOptions(
+                    [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    if fullScreen && trusted { self.enterFullScreen(game.processIdentifier) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { NSApp.terminate(nil) }
+                }
             } else if ticks > 240 || !wine.isRunning {   // 2 minutes, or wine gave up
                 timer.invalidate(); NSApp.terminate(nil)
             }

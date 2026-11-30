@@ -100,7 +100,17 @@ screen, so everything looks soft.
      "Star Trek Armada" "Star Trek Armada" 'C:\Program Files\GOG Galaxy\Games\Star Trek Armada' Armada.exe
    ```
 
+   Add `FULLSCREEN=1` in front to start the game in macOS full screen (the launcher sets
+   the window's full-screen state through the Accessibility API, so macOS asks once for
+   Accessibility permission). Without it, the green window button (or the launcher
+   being denied) leaves a normal window you can full-screen yourself.
+
 The intro still plays; Esc skips it.
+
+GOG's own full screen (`display=desktop`, `presentation=application` in `dxcfg.ini`)
+does fill the screen, but menu clicks don't register there. Use windowed mode plus
+macOS full screen instead. In macOS full screen the window sits below the camera notch
+(1440×903 points on a 13" Air), and the game is letterboxed to 4:3 inside it.
 
 ## Notes
 

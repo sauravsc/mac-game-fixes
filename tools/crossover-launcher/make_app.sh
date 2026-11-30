@@ -1,5 +1,6 @@
 #!/bin/bash
 # make_app.sh <output .app> <app name> <bottle> <Windows game dir> <exe name> [icon.icns]
+# Set FULLSCREEN=1 to start the game in macOS full screen.
 # Example:
 #   make_app.sh "$HOME/Applications/CrossOver/Star Trek Armada (Retina)/Star Trek Armada.app" \
 #     "Star Trek Armada" "Star Trek Armada" 'C:\Program Files\GOG Galaxy\Games\Star Trek Armada' Armada.exe
@@ -21,5 +22,6 @@ plutil -insert LauncherBottle -string "$BOTTLE" "$P"
 plutil -insert LauncherWorkdir -string "$DIR" "$P"
 plutil -insert LauncherExe -string "$DIR\\$EXE" "$P"
 plutil -insert LauncherProcess -string "$EXE" "$P"
+[ "$FULLSCREEN" = 1 ] && plutil -insert LauncherFullScreen -bool true "$P"
 codesign --force -s - "$OUT" >/dev/null
 echo "built $OUT"
