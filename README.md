@@ -82,6 +82,13 @@ These steps found the problems documented here and work for most games:
 - **Blurry old games on a Retina Mac**: Wine draws at half resolution unless the
   bottle has `Mac Driver\RetinaMode=y` (per bottle only). Give a game its own bottle
   (APFS-clone the game folder) if other apps in the bottle can't take it.
+- **Steam games in Retina**: clone the Steam bottle (`cp -cR`, free on APFS; the Steam
+  login carries over), set `RetinaMode=y` in the clone, and start games from launchers
+  made with `GAME_ARGS="-applaunch <appid>" WAIT_FOR=<game.exe>`
+  ([tools/crossover-launcher](tools/crossover-launcher/)). Half-Life (25th anniversary,
+  SDL2) drew only the bottom-left quarter in exclusive fullscreen at 2880×1864;
+  `-windowed -noborder -w 2880 -h 1864` fills the screen, and its HUD then uses the
+  2560-wide sprite set.
 - **Game window opens behind other windows**: macOS won't let a Wine app bring itself
   forward. [tools/crossover-launcher](tools/crossover-launcher/) builds a launcher app
   that hands the focus over.

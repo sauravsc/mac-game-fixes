@@ -99,6 +99,29 @@ Checked from in-game screenshots (`screenshot` command, which works even while t
 locked): health/armour panel, radar, comm portrait and subtitles. Delete the pk3 to get
 the original HUD back.
 
+## Frame rate (choppy effects, e.g. the transporter beams in mission 1)
+
+The game's FPS counter (`set fps 1`) showed only about 45 fps at 2880×1864, and the same
+at 1440×932, so the GPU isn't the limit. A sampling profiler built into the timer shim
+(sampling the main thread's EIP once per millisecond) put about 60% of the time in
+`EF2.exe`'s renderer: per-vertex colour code (`ComputeColors`), TIKI model skinning and
+sprite deforms. All of it is x87 floating-point code, which Rosetta 2 emulates slowly.
+Another 16% went to `opengl32` thunks (one per GL call).
+
+No setting removes the x87 cost. `r_primitives 2` (fewer, larger GL draw calls) gave
+44 → 51 fps. It isn't saved in the config, so it goes in `base/global/autoexec.cfg`,
+which the game runs at startup:
+
+```
+set r_primitives 2
+```
+
+Other cvars (`r_vertexLight`, `r_detailtextures`, `cg_drawviewmodel`, sound off) made no
+difference.
+
+> While testing, note that `wait` in this engine counts milliseconds, not frames (the
+> command buffer runs inside the frame-limiter loop). Use the `fps` overlay to measure.
+
 ## Notes
 
 - The game hides its window when it loses focus. Cmd+Tab back to it.

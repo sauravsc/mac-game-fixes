@@ -45,6 +45,10 @@ final class Launcher: NSObject, NSApplicationDelegate {
         let wine = Process()
         wine.executableURL = URL(fileURLWithPath: NSHomeDirectory() + "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine")
         wine.arguments = ["--bottle", setting("LauncherBottle"), "--workdir", setting("LauncherWorkdir"), setting("LauncherExe")]
+            + (info["LauncherArgs"] as? [String] ?? [])
+        // LauncherArgs: e.g. ["-applaunch", "70"] to start a game through steam.exe. Steam hands
+        // the request to its running instance and exits, so then keep waiting for the game.
+        let viaHandoff = info["LauncherArgs"] != nil
         // LauncherEnv: extra environment variables for the game (e.g. ARMADA_MOUSE_GAIN)
         if let extra = info["LauncherEnv"] as? [String: String] {
             wine.environment = ProcessInfo.processInfo.environment.merging(extra) { $1 }
@@ -70,7 +74,7 @@ final class Launcher: NSObject, NSApplicationDelegate {
                     if fullScreen && trusted { self.enterFullScreen(game.processIdentifier) }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { NSApp.terminate(nil) }
                 }
-            } else if ticks > 240 || !wine.isRunning {   // 2 minutes, or wine gave up
+            } else if ticks > 480 || (!viaHandoff && !wine.isRunning) {   // 4 minutes, or wine gave up
                 timer.invalidate(); NSApp.terminate(nil)
             }
         }
