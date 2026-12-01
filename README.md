@@ -101,12 +101,22 @@ These steps found the problems documented here and work for most games:
     Mac's display mode and the picture breaks (quarter screen or black). Avoid
     `windowed`: in a big window the game's pointer sits at twice the Mac pointer's
     distance from the window corner.
+  - **Age of Empires II: Definitive Edition**: fullscreen at 2880×1864 is sharp, with
+    accurate clicks and edge scrolling, and no changes needed. The menus are 16:9 with
+    bands above and below; the game itself fills the screen. On a 13" screen, set
+    Options → Interface → In-game HUD Scale 125% and Tooltip Scale 100%, untick Small
+    Cursors, and move Graphics → default zoom from Zoom Out to the middle.
   - **The Sims Legacy Collection**: grey screen until
     [tools/mvk-hostmem](tools/mvk-hostmem/) is installed, then set 2880×1864 in its
     graphics options. See [its notes](games/the-sims-legacy-collection/).
   - **Mouse look runs twice as fast**: Retina doubles the mouse deltas Wine reports,
     including raw input. Measured in Half-Life 2 with `cl_showpos 1`: a 100-point move
     turned 13.2° at `sensitivity 3` (6.6° without Retina), so halve `sensitivity`.
+  - A game's first launch can stop at Steam's EULA dialog, which opens in Steam's
+    window, often behind other apps. After you accept it, Steam doesn't start the game;
+    launch it again. The launcher waits up to 4 minutes for the game, and opening it again
+    during that time only brings the waiting launcher forward, so wait for it to quit
+    first.
   - Steam's Cloud Conflict dialog hides behind Steam's main window when clicked. Make
     Steam the active app first (click its window), then start the game again, and the
     dialog takes clicks.
