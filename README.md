@@ -15,6 +15,7 @@ No game files are included here. You need your own copy of each game.
 | [Star Trek: Elite Force II](games/star-trek-elite-force-2/) | GOG | Black screen forever (timer overflow on long uptime) | ✅ Works ([timer shim](tools/timer-shim/)) |
 | [Star Trek: Armada II](games/star-trek-armada-2/) | GOG | "No compatible Direct3D8 hardware accelerator"; grey 3D view after Cmd+Tab | ✅ Works (virtual desktop + [d3d8-windowed](tools/d3d8-windowed/)) |
 | [Star Trek: Armada](games/star-trek-armada/) | GOG | Crash loop at startup; mission start hangs | ✅ Works (4:3 mode proxy + [timer shim](tools/timer-shim/)); sharp at 1600×1200 in its own Retina bottle |
+| [The Sims Legacy Collection](games/the-sims-legacy-collection/) | Steam (3314060) | Grey screen forever (32-bit Vulkan on macOS 26) | ✅ Works ([mvk-hostmem](tools/mvk-hostmem/)), sharp at 2880×1864 |
 
 ## Tested setup
 
@@ -93,17 +94,30 @@ These steps found the problems documented here and work for most games:
     the screen. `-windowed -noborder -w 2880 -h 1800 -novid` fills the screen below the
     menu bar. 1864 doesn't fit there, and the startup video resets the size to 1440×900,
     which draws in a quarter again.
-  - **Empire at War (2024 64-bit build), The Sims Legacy Collection**: not solved.
-    Fullscreen draws into the top-left quarter only (EaW: the menu background with no
-    menu, Sims: grey). EaW's `windowed` mode is sharp at 2880×1750, but in a window that
-    big its pointer sits at twice the Mac pointer's distance from the window corner, so
-    the launcher uses its 800×600 window, where the mouse is exact.
+  - **Empire at War (2024 64-bit build)**: fullscreen at 2880×1864 (registry
+    `HKCU\Software\Petroglyph\StarWars\Profiles\Profile0\Player`, `ScreenWidth`/
+    `ScreenHeight`) is sharp, with a scaled HUD, accurate clicks and edge scrolling. At
+    any other resolution, such as the 1440×900 it kept resetting to, Wine switches the
+    Mac's display mode and the picture breaks (quarter screen or black). Avoid
+    `windowed`: in a big window the game's pointer sits at twice the Mac pointer's
+    distance from the window corner.
+  - **The Sims Legacy Collection**: grey screen until
+    [tools/mvk-hostmem](tools/mvk-hostmem/) is installed, then set 2880×1864 in its
+    graphics options. See [its notes](games/the-sims-legacy-collection/).
   - **Mouse look runs twice as fast**: Retina doubles the mouse deltas Wine reports,
     including raw input. Measured in Half-Life 2 with `cl_showpos 1`: a 100-point move
     turned 13.2° at `sensitivity 3` (6.6° without Retina), so halve `sensitivity`.
   - Steam's Cloud Conflict dialog hides behind Steam's main window when clicked. Make
     Steam the active app first (click its window), then start the game again, and the
     dialog takes clicks.
+- **Resolution changes break the picture in a Retina bottle**: when a game asks for a
+  resolution other than the current one, Wine changes the Mac's display mode, and the
+  game then draws into a quarter of the screen or not at all (Half-Life at 1440×900,
+  Empire at War at 1440×900). Set the game to the screen's native size in pixels.
+- **32-bit Vulkan games show a grey screen on macOS 26** (MoltenVK logs `Insufficient
+  Memory`, `kIOGPUCommandBufferCallbackErrorOutOfMemory`): the GPU can't use the host
+  memory CrossOver imports for 32-bit apps. [tools/mvk-hostmem](tools/mvk-hostmem/) maps
+  ordinary MoltenVK memory there instead.
 - **Game window opens behind other windows**: macOS won't let a Wine app bring itself
   forward. [tools/crossover-launcher](tools/crossover-launcher/) builds a launcher app
   that hands the focus over. It waits 2 s after the game window appears: handing over
