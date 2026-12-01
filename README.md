@@ -85,13 +85,31 @@ These steps found the problems documented here and work for most games:
 - **Steam games in Retina**: clone the Steam bottle (`cp -cR`, free on APFS; the Steam
   login carries over), set `RetinaMode=y` in the clone, and start games from launchers
   made with `GAME_ARGS="-applaunch <appid>" WAIT_FOR=<game.exe>`
-  ([tools/crossover-launcher](tools/crossover-launcher/)). Half-Life (25th anniversary,
-  SDL2) drew only the bottom-left quarter in exclusive fullscreen at 2880×1864;
-  `-windowed -noborder -w 2880 -h 1864` fills the screen, and its HUD then uses the
-  2560-wide sprite set.
+  ([tools/crossover-launcher](tools/crossover-launcher/)). Results with a 13" Air
+  (2880×1864):
+  - **Half-Life 2**: exclusive fullscreen at 2880×1864 is sharp and scaled properly.
+  - **Celeste**: sharp, fullscreen, menus scaled properly.
+  - **Half-Life (25th anniversary, SDL2)**: exclusive fullscreen drew only a quarter of
+    the screen. `-windowed -noborder -w 2880 -h 1800 -novid` fills the screen below the
+    menu bar. 1864 doesn't fit there, and the startup video resets the size to 1440×900,
+    which draws in a quarter again.
+  - **Empire at War (2024 64-bit build), The Sims Legacy Collection**: not solved.
+    Fullscreen draws into the top-left quarter only (EaW: the menu background with no
+    menu, Sims: grey). EaW's `windowed` mode is sharp at 2880×1750, but in a window that
+    big its pointer sits at twice the Mac pointer's distance from the window corner, so
+    the launcher uses its 800×600 window, where the mouse is exact.
+  - **Mouse look runs twice as fast**: Retina doubles the mouse deltas Wine reports,
+    including raw input. Measured in Half-Life 2 with `cl_showpos 1`: a 100-point move
+    turned 13.2° at `sensitivity 3` (6.6° without Retina), so halve `sensitivity`.
+  - Steam's Cloud Conflict dialog hides behind Steam's main window when clicked. Make
+    Steam the active app first (click its window), then start the game again, and the
+    dialog takes clicks.
 - **Game window opens behind other windows**: macOS won't let a Wine app bring itself
   forward. [tools/crossover-launcher](tools/crossover-launcher/) builds a launcher app
-  that hands the focus over.
+  that hands the focus over. It waits 2 s after the game window appears: handing over
+  focus earlier left Half-Life 2's window without keyboard focus and under the menu bar.
+  Fullscreen games can open above window level 0, and each launcher needs its own
+  bundle ID (Steam launchers all run `steam.exe`, so the ID uses the game exe).
 - **Steam launch options** are stored in
   `userdata/<id>/config/localconfig.vdf`. Steam overwrites that file while running,
   so shut Steam down (`steam.exe -shutdown`) before editing it.

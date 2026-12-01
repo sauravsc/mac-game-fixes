@@ -17,7 +17,7 @@ final class Launcher: NSObject, NSApplicationDelegate {
     func windowOnScreen(_ pid: pid_t) -> Bool {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return false }
         return list.contains {
-            ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && ($0[kCGWindowLayer as String] as? Int) == 0 &&
+            ($0[kCGWindowOwnerPID as String] as? pid_t) == pid && (0..<1000).contains($0[kCGWindowLayer as String] as? Int ?? -1) &&   // fullscreen games may open above level 0
             (($0[kCGWindowBounds as String] as? [String: CGFloat])?["Height"] ?? 0) > 200
         }
     }
@@ -57,11 +57,15 @@ final class Launcher: NSObject, NSApplicationDelegate {
         wine.standardError = FileHandle.nullDevice
         do { try wine.run() } catch { NSApp.terminate(nil); return }
         let name = setting("LauncherProcess")
-        var ticks = 0
+        var ticks = 0, seen = 0
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
             ticks += 1
             if let game = NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == name }),
                self.windowOnScreen(game.processIdentifier) {
+                // Wait 2 s more: activating while the game is still setting up its window
+                // leaves that window without keyboard focus (and the menu bar over it).
+                seen += 1
+                if seen < 5 { return }
                 timer.invalidate()
                 if NSApp.isActive {   // only if the user hasn't switched to something else meanwhile
                     if #available(macOS 14.0, *) { NSApp.yieldActivation(to: game) }
