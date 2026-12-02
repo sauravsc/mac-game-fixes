@@ -16,6 +16,7 @@ No game files are included here. You need your own copy of each game.
 | [Star Trek: Armada II](games/star-trek-armada-2/) | GOG | "No compatible Direct3D8 hardware accelerator"; grey 3D view after Cmd+Tab | ✅ Works (virtual desktop + [d3d8-windowed](tools/d3d8-windowed/)) |
 | [Star Trek: Armada](games/star-trek-armada/) | GOG | Crash loop at startup; mission start hangs | ✅ Works (4:3 mode proxy + [timer shim](tools/timer-shim/)); sharp at 1600×1200 in its own Retina bottle |
 | [The Sims Legacy Collection](games/the-sims-legacy-collection/) | Steam (3314060) | Grey screen forever (32-bit Vulkan on macOS 26) | ✅ Works ([mvk-hostmem](tools/mvk-hostmem/)), sharp at 2880×1864 |
+| [Dark Souls III](games/dark-souls-3/) | Steam (374320) | ~25 fps; soft picture with D3DMetal; can't type a name | ✅ ~53 fps sharp, D3DMetal + [d3dmetal-retina](tools/d3dmetal-retina/) |
 
 ## Tested setup
 
@@ -128,6 +129,13 @@ These steps found the problems documented here and work for most games:
   Memory`, `kIOGPUCommandBufferCallbackErrorOutOfMemory`): the GPU can't use the host
   memory CrossOver imports for 32-bit apps. [tools/mvk-hostmem](tools/mvk-hostmem/) maps
   ordinary MoltenVK memory there instead.
+- **Direct3D 11 games are slow or soft in a Retina bottle**: CrossOver's default DXVK can be
+  far slower than D3DMetal (Dark Souls III: 25 against 53 fps), but D3DMetal renders at the
+  screen's point size (1440×932), so text looks jagged.
+  [tools/d3dmetal-retina](tools/d3dmetal-retina/) makes it render at a chosen scale.
+- **Typing does nothing in a game, but Enter and arrows work**: Alt is stuck in Wine after
+  a Cmd+Tab (CrossOver maps Command to Alt). Tap Command once, or see
+  [tools/release-keys](tools/release-keys/).
 - **Game window opens behind other windows**: macOS won't let a Wine app bring itself
   forward. [tools/crossover-launcher](tools/crossover-launcher/) builds a launcher app
   that hands the focus over. It waits 2 s after the game window appears: handing over

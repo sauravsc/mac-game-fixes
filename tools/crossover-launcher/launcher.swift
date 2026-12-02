@@ -41,9 +41,44 @@ final class Launcher: NSObject, NSApplicationDelegate {
         }
     }
 
+    let wineURL = URL(fileURLWithPath: NSHomeDirectory() + "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine")
+
+    // Runs a program in the bottle and waits for it (used for the steps before the game).
+    func runInBottle(_ args: [String]) {
+        let p = Process()
+        p.executableURL = wineURL
+        p.arguments = ["--bottle", setting("LauncherBottle")] + args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try? p.run()
+        p.waitUntilExit()
+    }
+
+    func isRunning(_ name: String) -> Bool {
+        NSWorkspace.shared.runningApplications.contains { $0.localizedName == name }
+    }
+
     func applicationDidFinishLaunching(_ note: Notification) {
+        // LauncherReleaseKeys: release modifier keys Wine still thinks are held. Cmd+Tab away from
+        // a Wine window leaves Alt (the Command key) "down" bottle-wide, and typing stops working.
+        if (info["LauncherReleaseKeys"] as? Bool) == true,
+           let exe = Bundle.main.path(forResource: "releasekeys", ofType: "exe") {
+            runInBottle([exe])
+        }
+        // LauncherStartSteam: for games started directly (not through steam.exe -applaunch), make
+        // sure the bottle's Steam client is running first, because the game needs it.
+        if (info["LauncherStartSteam"] as? Bool) == true && !isRunning("steamwebhelper.exe") {
+            let steam = Process()
+            steam.executableURL = wineURL
+            steam.arguments = ["--bottle", setting("LauncherBottle"), "C:\\Program Files (x86)\\Steam\\steam.exe", "-silent"]
+            steam.standardOutput = FileHandle.nullDevice
+            steam.standardError = FileHandle.nullDevice
+            try? steam.run()
+            for _ in 0..<120 where !isRunning("steamwebhelper.exe") { Thread.sleep(forTimeInterval: 0.5) }
+            Thread.sleep(forTimeInterval: 8)   // let Steam finish logging in
+        }
         let wine = Process()
-        wine.executableURL = URL(fileURLWithPath: NSHomeDirectory() + "/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine")
+        wine.executableURL = wineURL
         wine.arguments = ["--bottle", setting("LauncherBottle"), "--workdir", setting("LauncherWorkdir"), setting("LauncherExe")]
             + (info["LauncherArgs"] as? [String] ?? [])
         // LauncherArgs: e.g. ["-applaunch", "70"] to start a game through steam.exe. Steam hands
